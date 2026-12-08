@@ -14,6 +14,7 @@ import {
   type ColumnFilter
 } from "../webviewManager"
 import { getOrCreateClient } from "../../adt/conections"
+import { wrapSqlLines } from "../../adt/sql"
 import { getSAPSystemInfo } from "../sapSystemInfo"
 import { funWindow as window } from "../funMessenger"
 import { assertToolInvocationAuthorized } from "./toolGuard"
@@ -367,7 +368,7 @@ export class ExecuteDataQueryTool implements vscode.LanguageModelTool<IExecuteDa
       const client = await getOrCreateClient(targetConnectionId)
       if (!client) throw new Error(`No client found for connection: ${targetConnectionId}`)
       const limit = maxRows ?? 10000
-      const result = await client.runQuery(sql!, limit, true)
+      const result = await client.runQuery(wrapSqlLines(sql!), limit, true)
       if (!result || !result.columns) {
         return new vscode.LanguageModelToolResult([
           new vscode.LanguageModelTextPart("Query returned no results — file not written.")
@@ -425,7 +426,7 @@ export class ExecuteDataQueryTool implements vscode.LanguageModelTool<IExecuteDa
 
     try {
       // Execute query directly
-      const result = await client.runQuery(sql, limit, true)
+      const result = await client.runQuery(wrapSqlLines(sql), limit, true)
 
       if (!result || !result.columns) {
         return new vscode.LanguageModelToolResult([

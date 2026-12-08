@@ -221,6 +221,16 @@ describe("QueryPanel message handlers – SQL validation", () => {
     )
   })
 
+  it("wraps long SQL before sending it to the ADT client", async () => {
+    client.runQuery.mockResolvedValue({ values: [], columns: [] })
+    const sql = `SELECT ${"field, ".repeat(45)}value FROM MARA`
+    await sendMessage({ command: "runSQL", sql, top: 10 })
+
+    const sentSql = client.runQuery.mock.calls[0][0] as string
+    expect(sentSql).toContain("\r\n")
+    expect(sentSql.split("\r\n").every(line => line.length <= 255)).toBe(true)
+  })
+
   it("allows valid WITH statement", async () => {
     client.runQuery.mockResolvedValue({ values: [], columns: [] })
     await sendMessage({

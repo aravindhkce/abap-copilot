@@ -112,3 +112,18 @@ it("allows an internal range of exactly 1000 rows", async () => {
   )
   expect(mocks.runQuery).toHaveBeenCalledWith(validInput.sql, 1001, true)
 })
+
+it("wraps long SQL before sending it to the ADT client", async () => {
+  const sql = `SELECT ${"field, ".repeat(45)}value FROM zexample`
+  await new ExecuteDataQueryTool().invoke(
+    createMcpAuthorizedOptions({
+      ...validInput,
+      sql
+    }) as vscode.LanguageModelToolInvocationOptions<IExecuteDataQueryParameters>,
+    token
+  )
+
+  const sentSql = mocks.runQuery.mock.calls[0][0] as string
+  expect(sentSql).toContain("\r\n")
+  expect(sentSql.split("\r\n").every(line => line.length <= 255)).toBe(true)
+})
